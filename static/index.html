@@ -123,21 +123,30 @@
                                 <div class="loc-status" id="locStatus">Using city coordinates: New Delhi</div>
                             </div>
 
-                            <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFileSelect(event)" />
-                            <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+                            <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none" onchange="handleFileSelect(event)" />
+                            <div class="camera-cta-row">
+                                <button class="btn-camera" type="button" onclick="openCamera('scan')">
+                                    📷 Open System Camera
+                                </button>
+                                <button class="btn-pill btn-secondary" type="button" onclick="document.getElementById('fileInput').click()">
+                                    📁 Upload File
+                                </button>
+                            </div>
+                            <div class="dropzone" id="dropzone" onclick="openCamera('scan')">
                                 <div class="dropzone-icon">
                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
                                         <circle cx="12" cy="13" r="4"/>
                                     </svg>
                                 </div>
-                                <div class="dropzone-title">Tap to upload or drop waste image</div>
+                                <div class="dropzone-title">Snap waste photo with camera or drop image</div>
                                 <div class="dropzone-sub">Cardboard, Glass, Metal, Paper, Plastic, or Trash</div>
                             </div>
 
                             <div class="preview-box" id="previewBox">
+                                <span class="capture-badge" id="scanCaptureBadge" style="display:none;">📷 Live Camera</span>
                                 <img id="previewImg" alt="Selected waste item preview" />
-                                <button class="preview-clear" type="button" onclick="clearSelection()">Change</button>
+                                <button class="preview-clear" type="button" onclick="clearSelection()">Retake / Change</button>
                             </div>
 
                             <div class="action-row">
@@ -249,15 +258,24 @@
                                     Selected Center: <strong>None selected yet</strong> — pick one above or submit with nearest ward bin.
                                 </div>
 
-                                <input type="file" id="proofInput" accept="image/*" style="display:none" onchange="handleProofSelect(event)" />
-                                <div class="dropzone" id="proofDropzone" onclick="document.getElementById('proofInput').click()" style="padding:16px 12px;">
-                                    <div class="dropzone-title">📸 Tap to upload decomposition proof photo</div>
-                                    <div class="dropzone-sub">Must be a distinct photo (not the initial scan photo)</div>
+                                <input type="file" id="proofInput" accept="image/*" capture="environment" style="display:none" onchange="handleProofSelect(event)" />
+                                <div class="live-proof-box" id="proofDropzone">
+                                    <div style="font-weight:700; font-family:'Quicksand',sans-serif; font-size:15px;">
+                                        🔴 Live Decomposition Verification
+                                    </div>
+                                    <p>Decompose/dispose the item at the bin or center, then take a live photo using your system camera to earn full Grade Points.</p>
+                                    <button class="btn-camera" type="button" onclick="openCamera('proof')" style="width:100%;">
+                                        📸 Take Live Decomposition Photo
+                                    </button>
+                                    <button class="fallback-upload-link" id="proofFallbackBtn" type="button" onclick="document.getElementById('proofInput').click()">
+                                        Camera unavailable? Upload photo from device instead
+                                    </button>
                                 </div>
 
                                 <div class="preview-box" id="proofPreviewBox">
+                                    <span class="capture-badge" id="proofCaptureBadge">🔴 Live Camera Verified</span>
                                     <img id="proofPreviewImg" alt="Decomposition proof preview" />
-                                    <button class="preview-clear" type="button" onclick="clearProofSelection()">Change</button>
+                                    <button class="preview-clear" type="button" onclick="clearProofSelection()">Retake</button>
                                 </div>
 
                                 <input type="text" class="notes-input" id="proofNotes" placeholder="Optional note (e.g. Rinsed bottle and dropped in Blue MRF bin)" />
@@ -373,6 +391,32 @@
                 <span>Grades</span>
             </button>
         </nav>
+    </div>
+
+    <!-- Live System Camera Modal -->
+    <div class="camera-modal" id="cameraModal" role="dialog" aria-modal="true" aria-labelledby="cameraModalTitle">
+        <div class="camera-dialog">
+            <div class="camera-header">
+                <div class="camera-title-wrap">
+                    <span class="live-dot"></span>
+                    <span id="cameraModalTitle">System Camera • Live Capture</span>
+                </div>
+                <button class="lang-toggle" type="button" onclick="closeCamera()">✕ Close</button>
+            </div>
+            <div class="camera-stage">
+                <video class="camera-video" id="cameraVideo" autoplay playsinline muted></video>
+                <div class="camera-error" id="cameraErrorMsg"></div>
+                <canvas id="cameraCanvas" style="display:none;"></canvas>
+            </div>
+            <div class="camera-controls">
+                <button class="btn-pill btn-secondary" id="switchCamBtn" type="button" onclick="switchCamera()">
+                    🔄 Switch
+                </button>
+                <button class="btn-pill btn-sun" id="snapPhotoBtn" type="button" onclick="captureCameraFrame()">
+                    📸 Snap Photo
+                </button>
+            </div>
+        </div>
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

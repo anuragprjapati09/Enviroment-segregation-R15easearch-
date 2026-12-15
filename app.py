@@ -423,6 +423,7 @@ async def submit_decomposition(
     user_lat: float | None = Form(default=None),
     user_lng: float | None = Form(default=None),
     notes: str = Form(default=""),
+    capture_mode: str = Form(default="file_upload"),
     proof_file: UploadFile = File(...),
     user: dict = Depends(get_current_user),
 ):
@@ -437,7 +438,7 @@ async def submit_decomposition(
 
     proof_bytes = await proof_file.read()
     if not proof_bytes:
-        raise HTTPException(status_code=400, detail="Please upload a decomposition proof photo.")
+        raise HTTPException(status_code=400, detail="Please capture or upload a decomposition proof photo.")
 
     try:
         evaluation = evaluate_decomposition_proof(
@@ -447,6 +448,7 @@ async def submit_decomposition(
             waste_label=scan["primary_label"],
             distance_km=distance_km,
             location_selected=bool(location_id),
+            capture_mode=capture_mode,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))

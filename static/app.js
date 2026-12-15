@@ -79,6 +79,11 @@ let currentWasteLabel = "plastic";
 let currentLocations = [];
 let selectedLocation = null;
 
+let proofCaptureMode = "live_camera";
+let cameraTarget = "scan"; // "scan" | "proof"
+let cameraStream = null;
+let cameraFacing = "environment";
+
 let mapInstance = null;
 let mapMarkersLayer = null;
 
@@ -188,14 +193,15 @@ dropzone.addEventListener("drop", e => {
 
 function handleFileSelect(event) {
     const file = event.target.files[0];
-    if (file) setPreviewFile(file);
+    if (file) setPreviewFile(file, false);
 }
 
-function setPreviewFile(file) {
+function setPreviewFile(file, fromCamera = false) {
     selectedFile = file;
     document.getElementById("previewImg").src = URL.createObjectURL(file);
     document.getElementById("previewBox").style.display = "block";
     document.getElementById("dropzone").style.display = "none";
+    document.getElementById("scanCaptureBadge").style.display = fromCamera ? "inline-block" : "none";
 }
 
 function clearSelection() {
@@ -205,6 +211,7 @@ function clearSelection() {
     document.getElementById("fileInput").value = "";
     document.getElementById("previewBox").style.display = "none";
     document.getElementById("dropzone").style.display = "block";
+    document.getElementById("scanCaptureBadge").style.display = "none";
     document.getElementById("resultWrapper").classList.remove("visible");
     document.getElementById("emptyStageCard").style.display = "block";
     document.getElementById("gradeResultCard").classList.remove("visible");
@@ -216,24 +223,150 @@ function clearSelection() {
 function handleProofSelect(event) {
     const file = event.target.files[0];
     if (!file) return;
+    setProofFile(file, "file_upload");
+}
+
+function setProofFile(file, mode = "live_camera") {
     selectedProofFile = file;
+    proofCaptureMode = mode;
     document.getElementById("proofPreviewImg").src = URL.createObjectURL(file);
     document.getElementById("proofPreviewBox").style.display = "block";
     document.getElementById("proofDropzone").style.display = "none";
     document.getElementById("proofErrorBox").style.display = "none";
+
+    const badge = document.getElementById("proofCaptureBadge");
+    if (mode === "live_camera") {
+        badge.textContent = "🔴 Live Camera Verified (+15 Bonus)";
+        badge.style.background = "var(--deep-olive)";
+        badge.style.color = "var(--sun)";
+    } else {
+        badge.textContent = "📁 File Upload (No Live Bonus)";
+        badge.style.background = "#FFF1EF";
+        badge.style.color = "#8A1F15";
+    }
 }
 
 function clearProofSelection() {
     selectedProofFile = null;
+    proofCaptureMode = "live_camera";
     document.getElementById("proofInput").value = "";
     document.getElementById("proofPreviewBox").style.display = "none";
     document.getElementById("proofDropzone").style.display = "block";
     document.getElementById("proofErrorBox").style.display = "none";
 }
 
+async function openCamera(target) {
+    cameraTarget = target;
+    const modal = document.getElementById("cameraModal");
+    const titleEl = document.getElementById("cameraModalTitle");
+    const errEl = document.getElementById("cameraErrorMsg");
+    const videoEl = document.getElementById("cameraVideo");
+    const snapBtn = document.getElementById("snapPhotoBtn");
+
+    titleEl.textContent =
+        target === "scan"
+            ? "System Camera • Capture Garbage Photo"
+            : "Live Proof • Capture Decomposition Photo";
+    errEl.style.display = "none";
+    videoEl.style.display = "block";
+    snapBtn.disabled = false;
+    modal.classList.add("open");
+
+    await startCameraStream();
+}
+
+async function startCameraStream() {
+    stopCameraStream();
+    const videoEl = document.getElementById("cameraVideo");
+    const errEl = document.getElementById("cameraErrorMsg");
+    const snapBtn = document.getElementById("snapPhotoBtn");
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        videoEl.style.display = "none";
+        errEl.style.display = "block";
+        errEl.innerHTML =
+            "System camera API is blocked or unavailable in this browser context.<br/>Make sure you open the app on <strong>localhost</strong> or <strong>HTTPS</strong>, or use the file upload option.";
+        snapBtn.disabled = true;
+        return;
+    }
+
+    try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: { ideal: cameraFacing },
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            },
+            audio: false
+        });
+        videoEl.srcObject = cameraStream;
+    } catch (err) {
+        // Fallback to any available camera without facingMode constraint
+        try {
+            cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            videoEl.srcObject = cameraStream;
+        } catch (err2) {
+            videoEl.style.display = "none";
+            errEl.style.display = "block";
+            errEl.innerHTML =
+                `Could not access system camera (${escapeHtml(err2.message || err2.name)}).<br/>Please grant camera permission in your browser or use the upload fallback.`;
+            snapBtn.disabled = true;
+        }
+    }
+}
+
+function stopCameraStream() {
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+    }
+    const videoEl = document.getElementById("cameraVideo");
+    if (videoEl) videoEl.srcObject = null;
+}
+
+async function switchCamera() {
+    cameraFacing = cameraFacing === "environment" ? "user" : "environment";
+    await startCameraStream();
+}
+
+function captureCameraFrame() {
+    const videoEl = document.getElementById("cameraVideo");
+    const canvas = document.getElementById("cameraCanvas");
+    if (!videoEl.videoWidth || !videoEl.videoHeight) return;
+
+    canvas.width = videoEl.videoWidth;
+    canvas.height = videoEl.videoHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob(
+        blob => {
+            if (!blob) return;
+            const ts = Date.now();
+            const fname =
+                cameraTarget === "scan" ? `live_garbage_${ts}.jpg` : `live_decompose_${ts}.jpg`;
+            const capturedFile = new File([blob], fname, { type: "image/jpeg" });
+
+            if (cameraTarget === "scan") {
+                setPreviewFile(capturedFile, true);
+            } else {
+                setProofFile(capturedFile, "live_camera");
+            }
+            closeCamera();
+        },
+        "image/jpeg",
+        0.92
+    );
+}
+
+function closeCamera() {
+    stopCameraStream();
+    document.getElementById("cameraModal").classList.remove("open");
+}
+
 async function classifyWaste() {
     if (!selectedFile) {
-        document.getElementById("fileInput").click();
+        openCamera("scan");
         return;
     }
 
@@ -466,7 +599,7 @@ async function submitDecompositionProof() {
         return;
     }
     if (!selectedProofFile) {
-        document.getElementById("proofInput").click();
+        openCamera("proof");
         return;
     }
 
@@ -486,6 +619,7 @@ async function submitDecompositionProof() {
         fd.append("user_lat", String(userLat));
         fd.append("user_lng", String(userLng));
         fd.append("notes", document.getElementById("proofNotes").value.trim());
+        fd.append("capture_mode", proofCaptureMode);
         fd.append("proof_file", selectedProofFile);
 
         const res = await apiFetch("/api/decompositions/submit", { method: "POST", body: fd });
@@ -501,6 +635,7 @@ async function submitDecompositionProof() {
         document.getElementById("gradeBreakdownGrid").innerHTML = `
             <div class="bd-pill"><strong>+${bd.base_disposal} pts</strong>Verified Disposal</div>
             <div class="bd-pill"><strong>+${bd.unique_proof} pts</strong>Unique Proof Photo</div>
+            <div class="bd-pill"><strong>+${bd.live_camera} pts</strong>Live System Camera</div>
             <div class="bd-pill"><strong>+${bd.photo_clarity} pts</strong>Clarity &amp; Lighting</div>
             <div class="bd-pill"><strong>+${bd.location_checkin} pts</strong>Location Check-In</div>
             <div class="bd-pill"><strong>+${bd.stream_alignment} pts</strong>SWM Stream Match</div>

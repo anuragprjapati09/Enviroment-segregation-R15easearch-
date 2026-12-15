@@ -33,15 +33,17 @@ def evaluate_decomposition_proof(
     waste_label: str,
     distance_km: float | None,
     location_selected: bool,
+    capture_mode: str = "live_camera",
 ) -> dict:
     """
     Validate a decomposition proof photo and compute the Grade Point award.
 
     Scoring breakdown (100 points max):
-      - base_disposal: 40 pts (verified waste disposal/decomposition submission)
+      - base_disposal: 30 pts (verified waste disposal/decomposition submission)
       - unique_proof: 20 pts (fresh photo distinct from initial scan photo)
+      - live_camera: 15 pts (captured live via system/device camera)
       - photo_clarity: 0-15 pts (resolution, brightness, sharpness)
-      - location_checkin: 0-15 pts (15 if <= 2.5km of center, 10 if center selected, 5 otherwise)
+      - location_checkin: 0-10 pts (10 if <= 2.5km of center, 7 if center selected, 4 otherwise)
       - stream_alignment: 10 pts (recyclable / proper stream handling)
     """
     try:
@@ -54,13 +56,13 @@ def evaluate_decomposition_proof(
 
     if proof_md5 == scan_md5:
         raise ValueError(
-            "You uploaded the exact same photo as your waste scan. Please capture or upload a fresh photo showing the item being decomposed or placed at the disposal bin/center."
+            "You uploaded the exact same photo as your waste scan. Please capture a fresh live photo showing the item being decomposed or placed at the disposal bin/center."
         )
 
     hamming = dhash_hamming_distance(proof_dhash, scan_dhash)
     if hamming <= 4:
         raise ValueError(
-            "This proof photo appears nearly identical to your original scan photo. Please upload a separate photo showing actual disposal or decomposition."
+            "This proof photo appears nearly identical to your original scan photo. Please take a separate live photo showing actual disposal or decomposition."
         )
 
     # Analyze image clarity (sharpness + balanced exposure)
@@ -88,46 +90,55 @@ def evaluate_decomposition_proof(
         clarity_score += 3
     clarity_score = min(15, clarity_score)
 
+    # Live camera verification bonus
+    is_live = (capture_mode or "").strip().lower() == "live_camera"
+    live_camera_score = 15 if is_live else 0
+
     # Location check-in bonus
     if location_selected and distance_km is not None and distance_km <= 2.5:
-        location_score = 15
-    elif location_selected:
         location_score = 10
+    elif location_selected:
+        location_score = 7
     else:
-        location_score = 5
+        location_score = 4
 
     # Stream alignment bonus
     stream_score = 10 if waste_label != "trash" else 7
 
-    base_score = 40
+    base_score = 30
     unique_score = 20
 
     total_score = min(
         100,
-        base_score + unique_score + clarity_score + location_score + stream_score,
+        base_score
+        + unique_score
+        + live_camera_score
+        + clarity_score
+        + location_score
+        + stream_score,
     )
 
     # Map total_score -> Letter Grade, GPA value (out of 10), and Grade Points
     if total_score >= 90:
         letter_grade, gpa_value, grade_points = "A+", 10.0, 50
-        feedback_en = "Outstanding verified decomposition! Crisp proof photo and close location check-in."
-        feedback_hi = "शानदार सत्यापित निपटान! स्पष्ट फोटो और नजदीकी केंद्र सत्यापन के लिए पूर्ण ग्रेड पॉइंट।"
+        feedback_en = "Outstanding live-verified decomposition! Crisp camera proof and close location check-in."
+        feedback_hi = "शानदार लाइव-सत्यापित निपटान! स्पष्ट कैमरा फोटो और नजदीकी केंद्र सत्यापन के लिए पूर्ण ग्रेड पॉइंट।"
     elif total_score >= 80:
         letter_grade, gpa_value, grade_points = "A", 9.0, 40
-        feedback_en = "Great job! Verified decomposition photo and proper SWM 2026 stream disposal."
-        feedback_hi = "बहुत बढ़िया! सत्यापित निपटान फोटो और सही SWM 2026 श्रेणी में निस्तारण।"
+        feedback_en = "Great job! Live decomposition photo verified and proper SWM 2026 disposal."
+        feedback_hi = "बहुत बढ़िया! लाइव निपटान फोटो सत्यापित और सही SWM 2026 श्रेणी में निस्तारण।"
     elif total_score >= 70:
         letter_grade, gpa_value, grade_points = "B+", 8.0, 32
-        feedback_en = "Good disposal verified! Tip: select a nearby center within 2.5 km for an A+."
-        feedback_hi = "अच्छा निस्तारण सत्यापित! टिप: A+ ग्रेड के लिए 2.5 किमी के भीतर का केंद्र चुनें।"
+        feedback_en = "Good disposal verified! Use Live Camera & a center within 2.5 km for an A+."
+        feedback_hi = "अच्छा निस्तारण सत्यापित! A+ ग्रेड के लिए लाइव कैमरा और 2.5 किमी के भीतर केंद्र चुनें।"
     elif total_score >= 60:
         letter_grade, gpa_value, grade_points = "B", 7.0, 25
-        feedback_en = "Verified submission! Improve photo lighting/clarity next time for higher Grade Points."
-        feedback_hi = "सबमिशन सत्यापित! अधिक ग्रेड पॉइंट के लिए अगली बार बेहतर रोशनी में फोटो लें।"
+        feedback_en = "Verified submission! Take a live camera photo in good lighting next time for higher Grade Points."
+        feedback_hi = "सबमिशन सत्यापित! अधिक ग्रेड पॉइंट के लिए अगली बार लाइव कैमरे से स्पष्ट फोटो लें।"
     else:
         letter_grade, gpa_value, grade_points = "C", 6.0, 18
-        feedback_en = "Disposal recorded. Select a nearest center and take a clearer photo for bonus points."
-        feedback_hi = "निपटान दर्ज किया गया। बोनस पॉइंट के लिए नजदीकी केंद्र चुनें और स्पष्ट फोटो अपलोड करें।"
+        feedback_en = "Disposal recorded. Capture a live camera photo at the nearest center for bonus Grade Points."
+        feedback_hi = "निपटान दर्ज किया गया। बोनस ग्रेड पॉइंट के लिए नजदीकी केंद्र पर लाइव कैमरा फोटो लें।"
 
     return {
         "proof_md5": proof_md5,
@@ -141,11 +152,13 @@ def evaluate_decomposition_proof(
         "breakdown": {
             "base_disposal": base_score,
             "unique_proof": unique_score,
+            "live_camera": live_camera_score,
             "photo_clarity": clarity_score,
             "location_checkin": location_score,
             "stream_alignment": stream_score,
         },
         "diagnostics": {
+            "capture_mode": "live_camera" if is_live else "file_upload",
             "resolution": f"{width}x{height}",
             "hamming_from_scan": hamming,
             "brightness": round(mean_brightness, 1),
