@@ -53,3 +53,11 @@ desktop.ini
 .env
 
 !ecosmart_results_v3/best_tarnet_v3.pth
+
+# ==========================================
+# Runtime Database, Secrets & User Uploads
+# ==========================================
+ecosmart.db
+.ecosmart_secret
+uploads/
+

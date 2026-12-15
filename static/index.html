@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoSmart • Waste Classifier, Decomposition Locator &amp; Grade Rewards</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-badge" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 36 36">
+                        <ellipse cx="18" cy="30" rx="11" ry="4" fill="#91867C"/>
+                        <path d="M18 29 C18 20, 18 15, 18 13" stroke="#2F3918" stroke-width="2.5" stroke-linecap="round"/>
+                        <path d="M18 16 C12 16, 7 12, 8 7 C13 7, 17 10, 18 16Z" fill="#4EA311" stroke="#2F3918" stroke-width="1.6"/>
+                        <path d="M18 14 C24 14, 29 10, 28 5 C23 5, 19 8, 18 14Z" fill="#90A73D" stroke="#2F3918" stroke-width="1.6"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-title">ECOSMART</span>
+                    <span class="brand-sub">TAR-Net v3 • SWM 2026</span>
+                </div>
+            </div>
+
+            <div class="topbar-nav-desktop">
+                <button class="top-tab-btn active" id="top-nav-scan" onclick="switchTab('scan')">Scan &amp; Decompose</button>
+                <button class="top-tab-btn" id="top-nav-guide" onclick="switchTab('guide')">Recycle Guide</button>
+                <button class="top-tab-btn" id="top-nav-progress" onclick="switchTab('progress')">Grades &amp; Leaderboard</button>
+            </div>
+
+            <div class="topbar-actions">
+                <div class="user-chip" title="Logged in user">
+                    <span id="topUserName">Eco User</span>
+                    <span class="grade-mini-badge" id="topGradeBadge">Unrated</span>
+                </div>
+                <button class="lang-toggle" id="langBtn" onclick="toggleLang()" title="Switch language">EN / HI</button>
+                <button class="points-pill" onclick="switchTab('progress')" title="Total Grade Points">
+                    <span>★</span><span id="topGradePoints">0</span><span>GP</span>
+                </button>
+                <button class="logout-btn" onclick="logoutUser()">Logout</button>
+            </div>
+        </header>
+
+        <main class="content">
+            <!-- TAB 1: 3-STEP SCAN -> NEAREST LOCATION -> DECOMPOSITION GRADE POINTS -->
+            <section id="screen-scan" class="screen active">
+                <div class="workflow-stepper">
+                    <div class="step-pill active" id="stepper-1">
+                        <div class="step-circle">1</div>
+                        <div class="step-meta">
+                            <strong>Detect Waste</strong>
+                            <span>TAR-Net v3 AI</span>
+                        </div>
+                    </div>
+                    <div class="step-pill" id="stepper-2">
+                        <div class="step-circle">2</div>
+                        <div class="step-meta">
+                            <strong>Nearest Center</strong>
+                            <span>Decompose / MRF</span>
+                        </div>
+                    </div>
+                    <div class="step-pill" id="stepper-3">
+                        <div class="step-circle">3</div>
+                        <div class="step-meta">
+                            <strong>Upload Proof</strong>
+                            <span>Earn Grade Points</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="scan-layout">
+                    <!-- LEFT COLUMN: UPLOAD & LOCATION -->
+                    <div>
+                        <div class="hero-card">
+                            <div class="mascot-wrap">
+                                <svg class="mascot-svg" viewBox="0 0 64 64" aria-hidden="true">
+                                    <ellipse cx="32" cy="54" rx="20" ry="6" fill="#91867C" stroke="#2F3918" stroke-width="2"/>
+                                    <path d="M32 52 V28" stroke="#2F3918" stroke-width="3.5" stroke-linecap="round"/>
+                                    <path d="M32 32 C20 32, 11 24, 13 13 C23 13, 30 20, 32 32Z" fill="#4EA311" stroke="#2F3918" stroke-width="2"/>
+                                    <path d="M32 28 C44 28, 53 20, 51 9 C41 9, 34 16, 32 28Z" fill="#A3D635" stroke="#2F3918" stroke-width="2"/>
+                                    <circle cx="28" cy="40" r="2.2" fill="#2F3918"/>
+                                    <circle cx="36" cy="40" r="2.2" fill="#2F3918"/>
+                                    <path d="M29 44 Q32 47 35 44" fill="none" stroke="#2F3918" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                            <div class="hero-copy">
+                                <h2>Step 1: Scan Waste Item</h2>
+                                <p>Upload a waste photo. Our custom TAR-Net v3 model identifies it and locates the nearest decomposition hub.</p>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="loc-bar">
+                                <div class="loc-bar-top">
+                                    <span>📍 Your Location (for nearest disposal center)</span>
+                                </div>
+                                <div class="loc-controls">
+                                    <select class="city-select" id="citySelect" onchange="onCityChange()">
+                                        <option value="New Delhi">New Delhi</option>
+                                        <option value="Noida">Noida</option>
+                                        <option value="Gurugram">Gurugram</option>
+                                        <option value="Mumbai">Mumbai</option>
+                                        <option value="Bengaluru">Bengaluru</option>
+                                        <option value="Pune">Pune</option>
+                                        <option value="Hyderabad">Hyderabad</option>
+                                        <option value="Chennai">Chennai</option>
+                                        <option value="Kolkata">Kolkata</option>
+                                        <option value="Lucknow">Lucknow</option>
+                                        <option value="Jaipur">Jaipur</option>
+                                        <option value="Ahmedabad">Ahmedabad</option>
+                                        <option value="Indore">Indore</option>
+                                        <option value="Bhopal">Bhopal</option>
+                                        <option value="Chandigarh">Chandigarh</option>
+                                    </select>
+                                    <button class="gps-btn" type="button" onclick="detectUserGPS()">Use My GPS</button>
+                                </div>
+                                <div class="loc-status" id="locStatus">Using city coordinates: New Delhi</div>
+                            </div>
+
+                            <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFileSelect(event)" />
+                            <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+                                <div class="dropzone-icon">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                                        <circle cx="12" cy="13" r="4"/>
+                                    </svg>
+                                </div>
+                                <div class="dropzone-title">Tap to upload or drop waste image</div>
+                                <div class="dropzone-sub">Cardboard, Glass, Metal, Paper, Plastic, or Trash</div>
+                            </div>
+
+                            <div class="preview-box" id="previewBox">
+                                <img id="previewImg" alt="Selected waste item preview" />
+                                <button class="preview-clear" type="button" onclick="clearSelection()">Change</button>
+                            </div>
+
+                            <div class="action-row">
+                                <button class="btn-pill btn-primary" id="classifyBtn" type="button" onclick="classifyWaste()">
+                                    Detect &amp; Find Location
+                                </button>
+                                <button class="btn-pill btn-secondary" type="button" onclick="switchTab('guide')">
+                                    Guide
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="loading-card" id="loadingCard">
+                            <div class="spinner-sprout"></div>
+                            <h3 style="font-size:15px;">Running TAR-Net v3 &amp; finding nearest centers...</h3>
+                            <p style="font-size:12px; color:var(--taupe); margin-top:3px;">RGB + Sobel Edge 4x TTA Inference</p>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT COLUMN: DETECTION + NEAREST LOCATIONS + PROOF UPLOAD & GRADES -->
+                    <div>
+                        <div class="empty-stage-card" id="emptyStageCard">
+                            <div style="font-size:36px; margin-bottom:8px;">♻️📍🏆</div>
+                            <h3>Ready for Smart Segregation</h3>
+                            <p>
+                                Upload a waste photo on the left. We will classify it using <strong>TAR-Net v3</strong>, show the closest <strong>decomposition &amp; recycling centers</strong> on a map, and award <strong>Grade Points</strong> once you upload your disposal proof photo.
+                            </p>
+                        </div>
+
+                        <div class="result-wrapper" id="resultWrapper">
+                            <!-- STEP 1 RESULT -->
+                            <div class="result-banner">
+                                <div class="result-banner-left">
+                                    <div class="status-chip" id="resultStatusChip">Nice One! Detected</div>
+                                    <div class="result-category" id="resCategory">-</div>
+                                    <span class="result-eco-tag" id="resPoints">+10 Scan Eco-Points</span>
+                                </div>
+                                <div class="ring-box">
+                                    <svg class="ring-svg" viewBox="0 0 80 80">
+                                        <circle class="ring-bg" cx="40" cy="40" r="32"></circle>
+                                        <circle class="ring-fill" id="confRing" cx="40" cy="40" r="32" stroke-dasharray="201.06" stroke-dashoffset="201.06"></circle>
+                                    </svg>
+                                    <div class="ring-label">
+                                        <span class="ring-pct" id="resConf">0%</span>
+                                        <span class="ring-sub">Match</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="confirm-alert" id="confirmAlert">
+                                Confidence is below 75%. Please verify the top alternatives below before disposing.
+                            </div>
+
+                            <div class="bins-grid">
+                                <div class="bin-card" id="binBlue">
+                                    <div class="bin-icon">♻️</div>
+                                    <div class="bin-name">Blue Bin</div>
+                                    <div class="bin-desc">Dry Recyclable</div>
+                                    <span class="bin-active-badge">PUT IT HERE</span>
+                                </div>
+                                <div class="bin-card" id="binResidual">
+                                    <div class="bin-icon">🗑️</div>
+                                    <div class="bin-name">Black / Red Bin</div>
+                                    <div class="bin-desc">Residual / Special</div>
+                                    <span class="bin-active-badge">PUT IT HERE</span>
+                                </div>
+                            </div>
+
+                            <div class="card">
+                                <div class="detail-header">
+                                    <h3 style="font-size:15px;">SWM Rules 2026 Guidance</h3>
+                                    <span class="stream-pill" id="resStream">-</span>
+                                </div>
+                                <div class="guidance-block" id="guidanceEnBox">
+                                    <strong>English • SWM Rules 2026</strong>
+                                    <span id="resEn">-</span>
+                                </div>
+                                <div class="guidance-block" id="guidanceHiBox">
+                                    <strong>हिन्दी • SWM नियम 2026</strong>
+                                    <span id="resHi">-</span>
+                                </div>
+                                <div class="alts-row">
+                                    <span class="alts-label">Alternatives:</span>
+                                    <div id="resAlts" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+                                </div>
+                            </div>
+
+                            <!-- STEP 2: NEAREST DECOMPOSITION LOCATIONS -->
+                            <div class="card" id="nearestSection">
+                                <div class="detail-header">
+                                    <h3 style="font-size:16px;">Step 2: Nearest Decomposition &amp; Disposal Centers</h3>
+                                    <button class="gps-btn" type="button" onclick="refreshNearestLocations()">Refresh Map</button>
+                                </div>
+                                <div id="mapContainer" class="map-box"></div>
+                                <div class="locations-list" id="locationsList"></div>
+                            </div>
+
+                            <!-- STEP 3: DECOMPOSITION PROOF UPLOAD & GRADE POINTS -->
+                            <div class="proof-card" id="proofSection">
+                                <div class="detail-header">
+                                    <h3 style="font-size:16px;">Step 3: Upload Decomposition Proof &amp; Earn Grade Points</h3>
+                                    <span class="stream-pill" id="proofScanTag">Scan #-</span>
+                                </div>
+                                <p style="font-size:12.5px; color:var(--taupe); margin-bottom:10px;">
+                                    Take or upload a fresh photo showing you disposing/decomposing this <strong id="proofWasteLabel">waste</strong> item at the selected center or correct SWM bin.
+                                </p>
+
+                                <div class="selected-center-banner" id="selectedCenterBanner">
+                                    Selected Center: <strong>None selected yet</strong> — pick one above or submit with nearest ward bin.
+                                </div>
+
+                                <input type="file" id="proofInput" accept="image/*" style="display:none" onchange="handleProofSelect(event)" />
+                                <div class="dropzone" id="proofDropzone" onclick="document.getElementById('proofInput').click()" style="padding:16px 12px;">
+                                    <div class="dropzone-title">📸 Tap to upload decomposition proof photo</div>
+                                    <div class="dropzone-sub">Must be a distinct photo (not the initial scan photo)</div>
+                                </div>
+
+                                <div class="preview-box" id="proofPreviewBox">
+                                    <img id="proofPreviewImg" alt="Decomposition proof preview" />
+                                    <button class="preview-clear" type="button" onclick="clearProofSelection()">Change</button>
+                                </div>
+
+                                <input type="text" class="notes-input" id="proofNotes" placeholder="Optional note (e.g. Rinsed bottle and dropped in Blue MRF bin)" />
+
+                                <div class="error-inline" id="proofErrorBox"></div>
+
+                                <div class="action-row">
+                                    <button class="btn-pill btn-sun" id="submitProofBtn" type="button" onclick="submitDecompositionProof()">
+                                        Verify Decomposition &amp; Claim Grade Points
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- VERIFIED GRADE RESULT CARD -->
+                            <div class="grade-result-card" id="gradeResultCard">
+                                <div class="grade-hero">
+                                    <div>
+                                        <div class="status-chip" style="background:rgba(255,252,221,0.18);">Verified Decomposition</div>
+                                        <h3 style="color:var(--cream); font-size:21px; margin-bottom:4px;" id="gradeHeadline">Grade Points Awarded!</h3>
+                                        <p style="font-size:13px; color:rgba(255,252,221,0.92);" id="gradeFeedback">-</p>
+                                    </div>
+                                    <div class="grade-seal">
+                                        <strong id="gradeLetter">A+</strong>
+                                        <span id="gradeGpaTag">10.0 GP</span>
+                                    </div>
+                                </div>
+                                <div class="breakdown-grid" id="gradeBreakdownGrid"></div>
+                            </div>
+
+                            <button class="btn-pill btn-outline" style="width:100%;" type="button" onclick="clearSelection()">
+                                Scan Another Waste Item
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: SWM 2026 RECYCLE GUIDE -->
+            <section id="screen-guide" class="screen">
+                <h2 class="section-title">What Can Go Here?</h2>
+                <p class="section-sub">Explore SWM 2026 segregation rules by material stream.</p>
+                <div class="tabs-scroll" id="guideTabs"></div>
+                <div class="impact-callout" id="guideCallout"></div>
+                <h3 style="font-size:15px; margin-bottom:10px;">Common Items in This Category</h3>
+                <div class="tiles-grid" id="guideTiles"></div>
+                <div class="card" id="guideRuleCard"></div>
+            </section>
+
+            <!-- TAB 3: GRADES, PENDING DECOMPOSITIONS & LEADERBOARD -->
+            <section id="screen-progress" class="screen">
+                <div class="progress-featured">
+                    <div>
+                        <div style="font-size:12px; font-weight:700; opacity:0.9;">Cumulative Eco Grade Points</div>
+                        <div class="progress-featured-val"><span id="progGradePoints">0</span> GP</div>
+                        <span class="rank-badge" id="progRank">Green Starter | Eco Explorer</span>
+                    </div>
+                    <div class="grade-seal">
+                        <strong id="progLetterGrade">-</strong>
+                        <span id="progGpaVal">0.0 GPA</span>
+                    </div>
+                </div>
+
+                <div class="metrics-three">
+                    <div class="metric-card">
+                        <div class="metric-title">Recyclable Share</div>
+                        <div class="ring-box" style="width:66px; height:66px;">
+                            <svg class="ring-svg" style="width:58px; height:58px;" viewBox="0 0 80 80">
+                                <circle class="ring-bg" cx="40" cy="40" r="32"></circle>
+                                <circle class="ring-fill" id="recRing" cx="40" cy="40" r="32" stroke-dasharray="201.06" stroke-dashoffset="201.06"></circle>
+                            </svg>
+                            <div class="ring-label">
+                                <span class="ring-pct" style="font-size:13px;" id="progRecPct">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Verified Decompositions</div>
+                        <div class="streak-val" id="progDecompCount">0</div>
+                        <span style="font-size:11px; color:var(--taupe); font-weight:700;">Total Scans: <b id="progScanCount">0</b></span>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Scan Eco-Points</div>
+                        <div class="streak-val" id="progEcoPoints">0</div>
+                        <span style="font-size:11px; color:var(--taupe); font-weight:700;">Pending: <b id="progPendingCount">0</b></span>
+                    </div>
+                </div>
+
+                <div class="progress-grid">
+                    <div class="card">
+                        <h3 style="font-size:16px; margin-bottom:10px;">Your Scans &amp; Grade History</h3>
+                        <div class="history-list" id="historyList"></div>
+                    </div>
+                    <div class="card">
+                        <h3 style="font-size:16px; margin-bottom:10px;">Community Eco Leaderboard</h3>
+                        <div class="history-list" id="leaderboardList"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Mobile Bottom Nav -->
+        <nav class="bottom-nav" aria-label="Main navigation">
+            <button class="nav-btn active" id="nav-scan" onclick="switchTab('scan')">
+                <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span>Scan</span>
+            </button>
+            <button class="nav-btn" id="nav-guide" onclick="switchTab('guide')">
+                <svg viewBox="0 0 24 24"><path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.2a1.8 1.8 0 0 0 1.55-.89 1.77 1.77 0 0 0 0-1.78L17.9 11.4"/><path d="M14 6.5l-1.9-3.3a1.8 1.8 0 0 0-3.1 0L6.6 7.4"/></svg>
+                <span>Guide</span>
+            </button>
+            <button class="nav-btn" id="nav-progress" onclick="switchTab('progress')">
+                <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>Grades</span>
+            </button>
+        </nav>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/app.js"></script>
+</body>
+</html>

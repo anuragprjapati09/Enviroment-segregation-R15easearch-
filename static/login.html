@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoSmart • Sign In &amp; Eco-Grade Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --olive: #90A73D;
+            --olive-dark: #74942C;
+            --leaf: #4EA311;
+            --lime: #A3D635;
+            --cream: #FFFCDD;
+            --canvas: #EAF1BD;
+            --forest: #2F3918;
+            --deep-olive: #284412;
+            --sage: #C6D7CB;
+            --taupe: #6E655D;
+            --sun: #F9DF24;
+            --coral: #E54B3C;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: radial-gradient(circle at 12% 15%, #F6FAD8 0%, var(--canvas) 55%, #DCE79E 100%);
+            color: var(--forest);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 16px;
+        }
+
+        .auth-wrapper {
+            width: 100%;
+            max-width: 980px;
+            background: var(--cream);
+            border: 2.5px solid var(--forest);
+            border-radius: 28px;
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: 1fr;
+            box-shadow: 0 20px 50px rgba(47, 57, 24, 0.14);
+        }
+
+        @media (min-width: 820px) {
+            .auth-wrapper {
+                grid-template-columns: 1.05fr 1fr;
+            }
+        }
+
+        /* Left Brand & Flow Showcase */
+        .showcase {
+            background: linear-gradient(155deg, var(--olive) 0%, #7C962F 60%, var(--deep-olive) 100%);
+            color: var(--cream);
+            padding: 34px 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            border-bottom: 2px solid var(--forest);
+        }
+
+        @media (min-width: 820px) {
+            .showcase {
+                border-bottom: none;
+                border-right: 2.5px solid var(--forest);
+                padding: 40px 34px;
+            }
+        }
+
+        .brand-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-badge {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: var(--cream);
+            border: 2px solid var(--forest);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .brand-name {
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            font-size: 24px;
+            letter-spacing: 0.4px;
+            line-height: 1.05;
+        }
+
+        .brand-tag {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #F4F9D2;
+            opacity: 0.92;
+        }
+
+        .lang-btn {
+            background: var(--cream);
+            color: var(--forest);
+            border: 1.5px solid var(--forest);
+            border-radius: 999px;
+            padding: 5px 12px;
+            font-size: 11.5px;
+            font-weight: 800;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .hero-box {
+            margin: 26px 0 22px;
+        }
+
+        .mascot-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(40, 68, 18, 0.45);
+            border: 1px solid rgba(255, 252, 221, 0.35);
+            border-radius: 999px;
+            padding: 5px 13px 5px 8px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--sun);
+            margin-bottom: 14px;
+        }
+
+        .hero-box h1 {
+            font-family: 'Quicksand', sans-serif;
+            font-size: 28px;
+            line-height: 1.18;
+            margin-bottom: 10px;
+            color: var(--cream);
+        }
+
+        .hero-box p {
+            font-size: 13.5px;
+            line-height: 1.55;
+            color: rgba(255, 252, 221, 0.9);
+            font-weight: 500;
+        }
+
+        .steps-list {
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+        }
+
+        .step-card {
+            background: rgba(255, 252, 221, 0.14);
+            border: 1.5px solid rgba(255, 252, 221, 0.32);
+            border-radius: 16px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .step-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--sun);
+            color: var(--forest);
+            border: 1.5px solid var(--forest);
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .step-card h3 {
+            font-family: 'Quicksand', sans-serif;
+            font-size: 14.5px;
+            color: var(--cream);
+            margin-bottom: 2px;
+        }
+
+        .step-card p {
+            font-size: 12px;
+            color: rgba(255, 252, 221, 0.88);
+            line-height: 1.4;
+        }
+
+        .showcase-footer {
+            margin-top: 22px;
+            font-size: 11.5px;
+            color: rgba(255, 252, 221, 0.78);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* Right Auth Panel */
+        .auth-panel {
+            padding: 30px 26px;
+            background: var(--cream);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        @media (min-width: 820px) {
+            .auth-panel {
+                padding: 38px 36px;
+            }
+        }
+
+        .mode-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: var(--canvas);
+            border: 1.5px solid var(--forest);
+            border-radius: 999px;
+            padding: 4px;
+            margin-bottom: 20px;
+        }
+
+        .mode-tab {
+            border: none;
+            background: transparent;
+            color: var(--forest);
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            padding: 9px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: background 0.18s, color 0.18s;
+        }
+
+        .mode-tab.active {
+            background: var(--olive);
+            color: var(--cream);
+        }
+
+        .panel-title {
+            font-family: 'Quicksand', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .panel-sub {
+            font-size: 13px;
+            color: var(--taupe);
+            margin-bottom: 18px;
+            font-weight: 500;
+        }
+
+        .alert-box {
+            display: none;
+            border-radius: 13px;
+            padding: 10px 13px;
+            font-size: 12.5px;
+            font-weight: 600;
+            margin-bottom: 14px;
+            border: 1.5px solid;
+        }
+
+        .alert-box.error {
+            display: block;
+            background: #FFF1EF;
+            border-color: var(--coral);
+            color: #8A1F15;
+        }
+
+        .alert-box.success {
+            display: block;
+            background: #ECFCCB;
+            border-color: var(--leaf);
+            color: var(--deep-olive);
+        }
+
+        .form-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+        }
+
+        .field-row-2 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        @media (min-width: 520px) {
+            .field-row-2 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: var(--forest);
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+
+        .field input, .field select {
+            width: 100%;
+            background: #FFFFFF;
+            border: 1.5px solid var(--forest);
+            border-radius: 12px;
+            padding: 11px 13px;
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--forest);
+            outline: none;
+            transition: box-shadow 0.15s, border-color 0.15s;
+        }
+
+        .field input:focus, .field select:focus {
+            border-color: var(--leaf);
+            box-shadow: 0 0 0 3px rgba(144, 167, 61, 0.25);
+        }
+
+        .pw-toggle {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            font-size: 11.5px;
+            font-weight: 800;
+            color: var(--olive-dark);
+            cursor: pointer;
+            padding: 4px 6px;
+        }
+
+        .btn-submit {
+            margin-top: 6px;
+            width: 100%;
+            background: var(--olive);
+            color: var(--cream);
+            border: 2px solid var(--forest);
+            border-radius: 999px;
+            padding: 13px 18px;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.18s, transform 0.12s;
+        }
+
+        .btn-submit:hover {
+            background: var(--olive-dark);
+        }
+
+        .btn-submit:active {
+            transform: scale(0.98);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .demo-card {
+            margin-top: 18px;
+            background: #FFFFFF;
+            border: 1.5px dashed var(--olive-dark);
+            border-radius: 16px;
+            padding: 13px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .demo-info strong {
+            display: block;
+            font-size: 12.5px;
+            color: var(--forest);
+        }
+
+        .demo-info span {
+            font-size: 11.5px;
+            color: var(--taupe);
+            font-weight: 600;
+        }
+
+        .btn-demo {
+            background: var(--sun);
+            color: var(--forest);
+            border: 1.5px solid var(--forest);
+            border-radius: 999px;
+            padding: 7px 14px;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            font-size: 12.5px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-demo:hover {
+            filter: brightness(0.96);
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-wrapper">
+        <!-- Left Showcase -->
+        <aside class="showcase">
+            <div>
+                <div class="brand-row">
+                    <div class="brand-left">
+                        <div class="brand-badge" aria-hidden="true">
+                            <svg width="26" height="26" viewBox="0 0 36 36">
+                                <ellipse cx="18" cy="30" rx="11" ry="4" fill="#91867C"/>
+                                <path d="M18 29 C18 20, 18 15, 18 13" stroke="#2F3918" stroke-width="2.5" stroke-linecap="round"/>
+                                <path d="M18 16 C12 16, 7 12, 8 7 C13 7, 17 10, 18 16Z" fill="#4EA311" stroke="#2F3918" stroke-width="1.6"/>
+                                <path d="M18 14 C24 14, 29 10, 28 5 C23 5, 19 8, 18 14Z" fill="#90A73D" stroke="#2F3918" stroke-width="1.6"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="brand-name">ECOSMART</div>
+                            <div class="brand-tag">TAR-Net v3 • SWM Rules 2026</div>
+                        </div>
+                    </div>
+                    <button class="lang-btn" id="loginLangBtn" type="button" onclick="toggleLoginLang()">EN / HI</button>
+                </div>
+
+                <div class="hero-box">
+                    <div class="mascot-pill">🌱 AI Waste Segregation &amp; Grade Rewards</div>
+                    <h1 id="heroTitle">Detect. Locate. Decompose &amp; Earn Grade Points.</h1>
+                    <p id="heroSub">
+                        Identify waste with our custom dual-stream TAR-Net v3 model, find the nearest disposal or decomposition hub, and upload proof to boost your Eco GPA.
+                    </p>
+                </div>
+
+                <div class="steps-list">
+                    <div class="step-card">
+                        <div class="step-num">1</div>
+                        <div>
+                            <h3 id="step1Title">Custom TAR-Net v3 Detection</h3>
+                            <p id="step1Desc">Upload any waste photo for 95.85%-accurate 6-class segregation &amp; SWM 2026 guidance.</p>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-num">2</div>
+                        <div>
+                            <h3 id="step2Title">Nearest Decomposition Locator</h3>
+                            <p id="step2Desc">Live GPS &amp; city map pinpointing the closest MRF, composting pit, or disposal station.</p>
+                        </div>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-num">3</div>
+                        <div>
+                            <h3 id="step3Title">Proof Photo &amp; Grade Points (A+ to C)</h3>
+                            <p id="step3Desc">Upload a decomposition proof photo to earn verified Grade Points and climb the Eco Leaderboard.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="showcase-footer">
+                <span>Aligned with India's SWM Rules, 2026</span>
+                <span>Dual-Stream Sobel + CBAM AI</span>
+            </div>
+        </aside>
+
+        <!-- Right Auth Card -->
+        <section class="auth-panel">
+            <div class="mode-tabs" role="tablist">
+                <button class="mode-tab active" id="tabLogin" type="button" onclick="setMode('login')">Sign In</button>
+                <button class="mode-tab" id="tabRegister" type="button" onclick="setMode('register')">Create Account</button>
+            </div>
+
+            <h2 class="panel-title" id="panelTitle">Welcome back!</h2>
+            <p class="panel-sub" id="panelSub">Sign in to scan waste, locate decomposition hubs, and track your Eco Grade.</p>
+
+            <div class="alert-box" id="authAlert"></div>
+
+            <!-- Login Form -->
+            <form id="loginForm" class="form-grid" onsubmit="handleLogin(event)">
+                <div class="field">
+                    <label for="loginIdentifier">Email or Username</label>
+                    <input id="loginIdentifier" type="text" required placeholder="demo@ecosmart.in or demo_eco" autocomplete="username" />
+                </div>
+                <div class="field">
+                    <label for="loginPassword">Password</label>
+                    <div class="input-wrap">
+                        <input id="loginPassword" type="password" required placeholder="Enter your password" autocomplete="current-password" />
+                        <button type="button" class="pw-toggle" onclick="togglePw('loginPassword', this)">Show</button>
+                    </div>
+                </div>
+                <button class="btn-submit" id="loginBtn" type="submit">Sign In to EcoSmart</button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="registerForm" class="form-grid" style="display:none;" onsubmit="handleRegister(event)">
+                <div class="field-row-2">
+                    <div class="field">
+                        <label for="regName">Full Name</label>
+                        <input id="regName" type="text" required minlength="2" placeholder="Anurag Prajapati" />
+                    </div>
+                    <div class="field">
+                        <label for="regUsername">Username</label>
+                        <input id="regUsername" type="text" required minlength="3" pattern="[a-zA-Z0-9_.-]+" placeholder="anurag_eco" />
+                    </div>
+                </div>
+                <div class="field-row-2">
+                    <div class="field">
+                        <label for="regEmail">Email Address</label>
+                        <input id="regEmail" type="email" required placeholder="you@example.com" />
+                    </div>
+                    <div class="field">
+                        <label for="regCity">Default City</label>
+                        <select id="regCity">
+                            <option value="New Delhi">New Delhi</option>
+                            <option value="Noida">Noida</option>
+                            <option value="Gurugram">Gurugram</option>
+                            <option value="Mumbai">Mumbai</option>
+                            <option value="Bengaluru">Bengaluru</option>
+                            <option value="Pune">Pune</option>
+                            <option value="Hyderabad">Hyderabad</option>
+                            <option value="Chennai">Chennai</option>
+                            <option value="Kolkata">Kolkata</option>
+                            <option value="Lucknow">Lucknow</option>
+                            <option value="Jaipur">Jaipur</option>
+                            <option value="Ahmedabad">Ahmedabad</option>
+                            <option value="Indore">Indore</option>
+                            <option value="Bhopal">Bhopal</option>
+                            <option value="Chandigarh">Chandigarh</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="field-row-2">
+                    <div class="field">
+                        <label for="regPassword">Password</label>
+                        <div class="input-wrap">
+                            <input id="regPassword" type="password" required minlength="6" placeholder="Min 6 characters" />
+                            <button type="button" class="pw-toggle" onclick="togglePw('regPassword', this)">Show</button>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="regConfirm">Confirm Password</label>
+                        <input id="regConfirm" type="password" required minlength="6" placeholder="Re-enter password" />
+                    </div>
+                </div>
+                <button class="btn-submit" id="registerBtn" type="submit">Create EcoSmart Account</button>
+            </form>
+
+            <div class="demo-card">
+                <div class="demo-info">
+                    <strong>Quick Demo Account</strong>
+                    <span>demo@ecosmart.in • EcoSmart@2026</span>
+                </div>
+                <button class="btn-demo" type="button" onclick="demoSignIn()">Try Demo</button>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        let loginLang = "en";
+
+        const COPY = {
+            en: {
+                heroTitle: "Detect. Locate. Decompose & Earn Grade Points.",
+                heroSub: "Identify waste with our custom dual-stream TAR-Net v3 model, find the nearest disposal or decomposition hub, and upload proof to boost your Eco GPA.",
+                step1Title: "Custom TAR-Net v3 Detection",
+                step1Desc: "Upload any waste photo for 95.85%-accurate 6-class segregation & SWM 2026 guidance.",
+                step2Title: "Nearest Decomposition Locator",
+                step2Desc: "Live GPS & city map pinpointing the closest MRF, composting pit, or disposal station.",
+                step3Title: "Proof Photo & Grade Points (A+ to C)",
+                step3Desc: "Upload a decomposition proof photo to earn verified Grade Points and climb the Eco Leaderboard.",
+                loginTitle: "Welcome back!",
+                loginSub: "Sign in to scan waste, locate decomposition hubs, and track your Eco Grade.",
+                regTitle: "Join EcoSmart",
+                regSub: "Create your account to earn verified Grade Points for responsible waste decomposition."
+            },
+            hi: {
+                heroTitle: "पहचानें। केंद्र खोजें। निपटान करें और ग्रेड पॉइंट कमाएं।",
+                heroSub: "हमारे कस्टम TAR-Net v3 मॉडल से कचरा पहचानें, नजदीकी निस्तारण/कंपोस्टिंग केंद्र खोजें और फोटो अपलोड कर ग्रेड पॉइंट पाएं।",
+                step1Title: "कस्टम TAR-Net v3 पहचान",
+                step1Desc: "फोटो अपलोड करें और SWM 2026 नियमों के अनुसार तुरंत सही श्रेणी जानें।",
+                step2Title: "नजदीकी निपटान लोकेटर",
+                step2Desc: "GPS और शहर के नक्शे से सबसे नजदीकी MRF, कंपोस्ट पिट या निस्तारण केंद्र देखें।",
+                step3Title: "निपटान फोटो और ग्रेड पॉइंट (A+ से C)",
+                step3Desc: "निस्तारण की फोटो अपलोड करें, ग्रेड पॉइंट कमाएं और लीडरबोर्ड में आगे बढ़ें।",
+                loginTitle: "वापसी पर स्वागत है!",
+                loginSub: "कचरा स्कैन करने, नजदीकी केंद्र खोजने और अपने ग्रेड पॉइंट देखने के लिए लॉगिन करें।",
+                regTitle: "EcoSmart से जुड़ें",
+                regSub: "जिम्मेदार निस्तारण पर सत्यापित ग्रेड पॉइंट कमाने के लिए नया खाता बनाएं।"
+            }
+        };
+
+        let currentMode = "login";
+
+        function toggleLoginLang() {
+            loginLang = loginLang === "en" ? "hi" : "en";
+            document.getElementById("loginLangBtn").textContent = loginLang === "en" ? "EN / HI" : "HI / EN";
+            const c = COPY[loginLang];
+            document.getElementById("heroTitle").textContent = c.heroTitle;
+            document.getElementById("heroSub").textContent = c.heroSub;
+            document.getElementById("step1Title").textContent = c.step1Title;
+            document.getElementById("step1Desc").textContent = c.step1Desc;
+            document.getElementById("step2Title").textContent = c.step2Title;
+            document.getElementById("step2Desc").textContent = c.step2Desc;
+            document.getElementById("step3Title").textContent = c.step3Title;
+            document.getElementById("step3Desc").textContent = c.step3Desc;
+            updateHeaderText();
+        }
+
+        function updateHeaderText() {
+            const c = COPY[loginLang];
+            document.getElementById("panelTitle").textContent = currentMode === "login" ? c.loginTitle : c.regTitle;
+            document.getElementById("panelSub").textContent = currentMode === "login" ? c.loginSub : c.regSub;
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+            document.getElementById("tabRegister").classList.toggle("active", mode === "register");
+            document.getElementById("loginForm").style.display = mode === "login" ? "flex" : "none";
+            document.getElementById("registerForm").style.display = mode === "register" ? "flex" : "none";
+            clearAlert();
+            updateHeaderText();
+        }
+
+        function showAlert(msg, type = "error") {
+            const box = document.getElementById("authAlert");
+            box.textContent = msg;
+            box.className = "alert-box " + type;
+        }
+
+        function clearAlert() {
+            const box = document.getElementById("authAlert");
+            box.className = "alert-box";
+            box.textContent = "";
+        }
+
+        function togglePw(inputId, btn) {
+            const inp = document.getElementById(inputId);
+            if (inp.type === "password") {
+                inp.type = "text";
+                btn.textContent = "Hide";
+            } else {
+                inp.type = "password";
+                btn.textContent = "Show";
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            clearAlert();
+            const btn = document.getElementById("loginBtn");
+            btn.disabled = true;
+            btn.textContent = "Signing in...";
+
+            try {
+                const res = await fetch("/api/auth/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        identifier: document.getElementById("loginIdentifier").value.trim(),
+                        password: document.getElementById("loginPassword").value
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "Sign in failed");
+
+                localStorage.setItem("ecosmart_token", data.access_token);
+                showAlert("Signed in successfully! Opening EcoSmart...", "success");
+                setTimeout(() => { window.location.href = "/"; }, 350);
+            } catch (err) {
+                showAlert(err.message, "error");
+                btn.disabled = false;
+                btn.textContent = "Sign In to EcoSmart";
+            }
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            clearAlert();
+            const pw = document.getElementById("regPassword").value;
+            const confirm = document.getElementById("regConfirm").value;
+            if (pw !== confirm) {
+                showAlert("Passwords do not match.", "error");
+                return;
+            }
+
+            const btn = document.getElementById("registerBtn");
+            btn.disabled = true;
+            btn.textContent = "Creating account...";
+
+            try {
+                const res = await fetch("/api/auth/register", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        full_name: document.getElementById("regName").value.trim(),
+                        username: document.getElementById("regUsername").value.trim(),
+                        email: document.getElementById("regEmail").value.trim(),
+                        city: document.getElementById("regCity").value,
+                        password: pw
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "Registration failed");
+
+                localStorage.setItem("ecosmart_token", data.access_token);
+                showAlert("Account created! Redirecting to EcoSmart...", "success");
+                setTimeout(() => { window.location.href = "/"; }, 350);
+            } catch (err) {
+                showAlert(err.message, "error");
+                btn.disabled = false;
+                btn.textContent = "Create EcoSmart Account";
+            }
+        }
+
+        async function demoSignIn() {
+            setMode("login");
+            document.getElementById("loginIdentifier").value = "demo@ecosmart.in";
+            document.getElementById("loginPassword").value = "EcoSmart@2026";
+            document.getElementById("loginForm").requestSubmit();
+        }
+    </script>
+</body>
+</html>

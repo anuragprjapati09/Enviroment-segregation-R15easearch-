@@ -3,7 +3,10 @@ torch
 torchvision
 opencv-python-headless
 numpy
+pillow
 fastapi
 uvicorn
 python-multipart
 gunicorn
+bcrypt
+PyJWT
