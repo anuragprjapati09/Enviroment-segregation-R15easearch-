@@ -1,7 +1,13 @@
+import json
 import math
+import threading
+import time
 import urllib.parse
 import urllib.request
-import json
+
+_OSM_CACHE: dict[tuple[float, float], tuple[float, list[dict]]] = {}
+_OSM_LOCK = threading.Lock()
+_OSM_TTL_SECONDS = 1800
 
 CITY_COORDS = {
     "New Delhi": (28.6139, 77.2090),
@@ -276,8 +282,15 @@ def _offset_coords(lat: float, lng: float, north_km: float, east_km: float) -> t
     return round(lat + d_lat, 6), round(lng + d_lng, 6)
 
 
-def _fetch_osm_centers(lat: float, lng: float, waste_type: str) -> list[dict]:
+def _fetch_osm_centers(lat: float, lng: float) -> list[dict]:
     """Best-effort live OpenStreetMap Overpass query for nearby recycling/waste points."""
+    cache_key = (round(lat, 2), round(lng, 2))
+    now = time.monotonic()
+    with _OSM_LOCK:
+        cached = _OSM_CACHE.get(cache_key)
+        if cached and (now - cached[0]) < _OSM_TTL_SECONDS:
+            return [dict(item) for item in cached[1]]
+
     query = (
         f"[out:json][timeout:2];"
         f"(node[amenity~'recycling|waste_disposal'](around:8000,{lat},{lng});"
@@ -287,7 +300,7 @@ def _fetch_osm_centers(lat: float, lng: float, waste_type: str) -> list[dict]:
     url = "https://overpass-api.de/api/interpreter?data=" + urllib.parse.quote(query)
     req = urllib.request.Request(url, headers={"User-Agent": "EcoSmart-SWM2026/1.0"})
     try:
-        with urllib.request.urlopen(req, timeout=2.5) as resp:
+        with urllib.request.urlopen(req, timeout=1.5) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         results = []
         for el in payload.get("elements", [])[:5]:
@@ -320,9 +333,27 @@ def _fetch_osm_centers(lat: float, lng: float, waste_type: str) -> list[dict]:
                     "source": "openstreetmap",
                 }
             )
+        with _OSM_LOCK:
+            _OSM_CACHE[cache_key] = (time.monotonic(), results)
         return results
     except Exception:
+        with _OSM_LOCK:
+            _OSM_CACHE[cache_key] = (time.monotonic(), [])
         return []
+
+
+def _get_cached_osm_or_warm(lat: float, lng: float) -> list[dict]:
+    """Return cached OSM points instantly without blocking; warm cache in background."""
+    cache_key = (round(lat, 2), round(lng, 2))
+    now = time.monotonic()
+    with _OSM_LOCK:
+        cached = _OSM_CACHE.get(cache_key)
+        if cached and (now - cached[0]) < _OSM_TTL_SECONDS:
+            return [dict(item) for item in cached[1]]
+
+    t = threading.Thread(target=_fetch_osm_centers, args=(lat, lng), daemon=True)
+    t.start()
+    return []
 
 
 def _generate_ward_fallbacks(lat: float, lng: float, waste_type: str) -> list[dict]:
@@ -407,7 +438,7 @@ def find_nearest_locations(
         candidates.append(item)
 
     if use_osm:
-        candidates.extend(_fetch_osm_centers(lat, lng, waste_clean))
+        candidates.extend(_get_cached_osm_or_warm(lat, lng))
 
     # Measure distances first to decide if local ward points are needed
     nearby_curated_count = sum(

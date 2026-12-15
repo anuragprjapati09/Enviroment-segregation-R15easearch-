@@ -329,13 +329,56 @@ async function switchCamera() {
     await startCameraStream();
 }
 
+function compressImageFile(file, maxDim = 640, quality = 0.85) {
+    return new Promise(resolve => {
+        const img = new Image();
+        const objUrl = URL.createObjectURL(file);
+        img.onload = () => {
+            URL.revokeObjectURL(objUrl);
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w <= maxDim && h <= maxDim && file.size <= 180 * 1024) {
+                resolve(file);
+                return;
+            }
+            const scale = Math.min(1, maxDim / Math.max(w, h));
+            w = Math.max(120, Math.round(w * scale));
+            h = Math.max(120, Math.round(h * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.toBlob(
+                blob => {
+                    if (!blob) {
+                        resolve(file);
+                        return;
+                    }
+                    const outName = (file.name || "photo.jpg").replace(/\.[^.]+$/, "") + ".jpg";
+                    resolve(new File([blob], outName, { type: "image/jpeg" }));
+                },
+                "image/jpeg",
+                quality
+            );
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(objUrl);
+            resolve(file);
+        };
+        img.src = objUrl;
+    });
+}
+
 function captureCameraFrame() {
     const videoEl = document.getElementById("cameraVideo");
     const canvas = document.getElementById("cameraCanvas");
     if (!videoEl.videoWidth || !videoEl.videoHeight) return;
 
-    canvas.width = videoEl.videoWidth;
-    canvas.height = videoEl.videoHeight;
+    const maxDim = 640;
+    const scale = Math.min(1, maxDim / Math.max(videoEl.videoWidth, videoEl.videoHeight));
+    canvas.width = Math.round(videoEl.videoWidth * scale);
+    canvas.height = Math.round(videoEl.videoHeight * scale);
     const ctx = canvas.getContext("2d");
     ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
 
@@ -355,7 +398,7 @@ function captureCameraFrame() {
             closeCamera();
         },
         "image/jpeg",
-        0.92
+        0.85
     );
 }
 
@@ -378,8 +421,9 @@ async function classifyWaste() {
     loading.style.display = "block";
 
     try {
+        const uploadFile = await compressImageFile(selectedFile, 640, 0.85);
         const formData = new FormData();
-        formData.append("file", selectedFile);
+        formData.append("file", uploadFile);
         formData.append("lat", String(userLat));
         formData.append("lng", String(userLng));
 
@@ -608,6 +652,7 @@ async function submitDecompositionProof() {
     btn.textContent = "Verifying proof & calculating Grade Points...";
 
     try {
+        const uploadProof = await compressImageFile(selectedProofFile, 640, 0.85);
         const fd = new FormData();
         fd.append("scan_id", String(currentScanId));
         fd.append("location_id", selectedLocation ? selectedLocation.id : "ward-blue-1");
@@ -620,7 +665,7 @@ async function submitDecompositionProof() {
         fd.append("user_lng", String(userLng));
         fd.append("notes", document.getElementById("proofNotes").value.trim());
         fd.append("capture_mode", proofCaptureMode);
-        fd.append("proof_file", selectedProofFile);
+        fd.append("proof_file", uploadProof);
 
         const res = await apiFetch("/api/decompositions/submit", { method: "POST", body: fd });
         const data = await res.json();

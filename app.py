@@ -1,11 +1,9 @@
 import os
+import threading
 import uuid
-import cv2
+from contextlib import asynccontextmanager
+
 import numpy as np
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
-from torchvision import models
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Response, UploadFile, status
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -81,82 +79,90 @@ SWM_2026_GUIDANCE = {
 }
 
 
-class CBAM(nn.Module):
-    def __init__(self, channels, reduction=8):
-        super().__init__()
-        self.mlp = nn.Sequential(
-            nn.Linear(channels, channels // reduction, bias=False),
-            nn.SiLU(),
-            nn.Linear(channels // reduction, channels, bias=False),
-        )
-        self.spatial = nn.Conv2d(2, 1, kernel_size=7, padding=3, bias=False)
-
-    def forward(self, x):
-        b, c, _, _ = x.size()
-        avg_p = F.adaptive_avg_pool2d(x, 1).view(b, c)
-        max_p = F.adaptive_max_pool2d(x, 1).view(b, c)
-        ch_att = torch.sigmoid(self.mlp(avg_p) + self.mlp(max_p)).view(b, c, 1, 1)
-        x = x * ch_att
-        sp_att = torch.sigmoid(
-            self.spatial(
-                torch.cat([x.mean(1, keepdim=True), x.max(1, keepdim=True)[0]], dim=1)
-            )
-        )
-        return x * sp_att
-
-
-class TARNetV3(nn.Module):
-    def __init__(self, num_classes=6):
-        super().__init__()
-        base = models.efficientnet_b0(weights=None)
-        self.rgb_stream = base.features
-        self.edge_stream = nn.Sequential(
-            nn.Conv2d(1, 16, kernel_size=3, stride=2, padding=1, bias=False),
-            nn.BatchNorm2d(16),
-            nn.SiLU(),
-            nn.Conv2d(16, 32, kernel_size=3, stride=2, padding=1, bias=False),
-            nn.BatchNorm2d(32),
-            nn.SiLU(),
-            nn.Conv2d(32, 48, kernel_size=3, stride=2, padding=1, bias=False),
-            nn.BatchNorm2d(48),
-            nn.SiLU(),
-            nn.Conv2d(48, 64, kernel_size=3, stride=2, padding=1, bias=False),
-            nn.BatchNorm2d(64),
-            nn.SiLU(),
-            nn.AdaptiveAvgPool2d((8, 8)),
-        )
-        self.fusion_conv = nn.Sequential(
-            nn.Conv2d(1280 + 64, 256, kernel_size=1, bias=False),
-            nn.BatchNorm2d(256),
-            nn.SiLU(),
-            nn.Conv2d(256, 256, kernel_size=3, padding=2, dilation=2, groups=256, bias=False),
-            nn.BatchNorm2d(256),
-            nn.SiLU(),
-            nn.Conv2d(256, 256, kernel_size=1, bias=False),
-            nn.BatchNorm2d(256),
-            nn.SiLU(),
-        )
-        self.cbam = CBAM(256, reduction=8)
-        self.classifier = nn.Sequential(
-            nn.AdaptiveAvgPool2d(1),
-            nn.Flatten(),
-            nn.Dropout(0.3),
-            nn.Linear(256, num_classes),
-        )
-
-    def forward(self, rgb, edge):
-        f_rgb = self.rgb_stream(rgb)
-        f_edge = self.edge_stream(edge)
-        if f_edge.shape[-2:] != f_rgb.shape[-2:]:
-            f_edge = F.adaptive_avg_pool2d(f_edge, f_rgb.shape[-2:])
-        fused = self.cbam(self.fusion_conv(torch.cat([f_rgb, f_edge], dim=1)))
-        return self.classifier(fused)
-
-
 class EcoSmartClassifier:
     def __init__(self, weights_path=WEIGHTS_PATH):
         if not os.path.exists(weights_path):
             raise FileNotFoundError(f"Weights not found at: {os.path.abspath(weights_path)}")
+
+        import cv2
+        import torch
+        import torch.nn as nn
+        import torch.nn.functional as F
+        from torchvision import models
+
+        self._cv2 = cv2
+        self._torch = torch
+
+        class CBAM(nn.Module):
+            def __init__(self, channels, reduction=8):
+                super().__init__()
+                self.mlp = nn.Sequential(
+                    nn.Linear(channels, channels // reduction, bias=False),
+                    nn.SiLU(),
+                    nn.Linear(channels // reduction, channels, bias=False),
+                )
+                self.spatial = nn.Conv2d(2, 1, kernel_size=7, padding=3, bias=False)
+
+            def forward(self, x):
+                b, c, _, _ = x.size()
+                avg_p = F.adaptive_avg_pool2d(x, 1).view(b, c)
+                max_p = F.adaptive_max_pool2d(x, 1).view(b, c)
+                ch_att = torch.sigmoid(self.mlp(avg_p) + self.mlp(max_p)).view(b, c, 1, 1)
+                x = x * ch_att
+                sp_att = torch.sigmoid(
+                    self.spatial(
+                        torch.cat([x.mean(1, keepdim=True), x.max(1, keepdim=True)[0]], dim=1)
+                    )
+                )
+                return x * sp_att
+
+        class TARNetV3(nn.Module):
+            def __init__(self, num_classes=6):
+                super().__init__()
+                base = models.efficientnet_b0(weights=None)
+                self.rgb_stream = base.features
+                self.edge_stream = nn.Sequential(
+                    nn.Conv2d(1, 16, kernel_size=3, stride=2, padding=1, bias=False),
+                    nn.BatchNorm2d(16),
+                    nn.SiLU(),
+                    nn.Conv2d(16, 32, kernel_size=3, stride=2, padding=1, bias=False),
+                    nn.BatchNorm2d(32),
+                    nn.SiLU(),
+                    nn.Conv2d(32, 48, kernel_size=3, stride=2, padding=1, bias=False),
+                    nn.BatchNorm2d(48),
+                    nn.SiLU(),
+                    nn.Conv2d(48, 64, kernel_size=3, stride=2, padding=1, bias=False),
+                    nn.BatchNorm2d(64),
+                    nn.SiLU(),
+                    nn.AdaptiveAvgPool2d((8, 8)),
+                )
+                self.fusion_conv = nn.Sequential(
+                    nn.Conv2d(1280 + 64, 256, kernel_size=1, bias=False),
+                    nn.BatchNorm2d(256),
+                    nn.SiLU(),
+                    nn.Conv2d(256, 256, kernel_size=3, padding=2, dilation=2, groups=256, bias=False),
+                    nn.BatchNorm2d(256),
+                    nn.SiLU(),
+                    nn.Conv2d(256, 256, kernel_size=1, bias=False),
+                    nn.BatchNorm2d(256),
+                    nn.SiLU(),
+                )
+                self.cbam = CBAM(256, reduction=8)
+                self.classifier = nn.Sequential(
+                    nn.AdaptiveAvgPool2d(1),
+                    nn.Flatten(),
+                    nn.Dropout(0.3),
+                    nn.Linear(256, num_classes),
+                )
+
+            def forward(self, rgb, edge):
+                f_rgb = self.rgb_stream(rgb)
+                f_edge = self.edge_stream(edge)
+                if f_edge.shape[-2:] != f_rgb.shape[-2:]:
+                    f_edge = F.adaptive_avg_pool2d(f_edge, f_rgb.shape[-2:])
+                fused = self.cbam(self.fusion_conv(torch.cat([f_rgb, f_edge], dim=1)))
+                return self.classifier(fused)
+
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.model = TARNetV3(num_classes=len(CLASSES)).to(self.device)
         self.model.load_state_dict(
@@ -167,6 +173,9 @@ class EcoSmartClassifier:
         self.std = torch.tensor([0.229, 0.224, 0.225], device=self.device).view(1, 3, 1, 1)
 
     def predict_from_bytes(self, file_bytes, use_tta=True):
+        cv2 = self._cv2
+        torch = self._torch
+
         arr = np.frombuffer(file_bytes, np.uint8)
         img_bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
         if img_bgr is None:
@@ -188,7 +197,7 @@ class EcoSmartClassifier:
         edge_mag = (edge_mag - edge_mag.mean()) / (edge_mag.std() + 1e-6)
         edge = torch.from_numpy(edge_mag).unsqueeze(0).unsqueeze(0).float().to(self.device)
 
-        with torch.no_grad():
+        with torch.inference_mode():
             logits = self.model(rgb, edge)
             if use_tta:
                 l2 = self.model(torch.flip(rgb, [3]), torch.flip(edge, [3]))
@@ -218,11 +227,31 @@ class EcoSmartClassifier:
 
 
 # ==============================================================================
-# 2. FASTAPI APP, DATABASE & AUTHENTICATION SETUP
+# 2. FASTAPI APP, LAZY MODEL WARMUP, DATABASE & AUTHENTICATION SETUP
 # ==============================================================================
-app = FastAPI(title="EcoSmart AI Waste Segregation & Grade Rewards")
-init_db()
-classifier = EcoSmartClassifier(WEIGHTS_PATH)
+_classifier: EcoSmartClassifier | None = None
+_classifier_lock = threading.Lock()
+
+
+def get_classifier() -> EcoSmartClassifier:
+    global _classifier
+    if _classifier is not None:
+        return _classifier
+    with _classifier_lock:
+        if _classifier is None:
+            _classifier = EcoSmartClassifier(WEIGHTS_PATH)
+    return _classifier
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    # Pre-warm TAR-Net v3 in background so /login and static pages respond immediately
+    threading.Thread(target=get_classifier, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="EcoSmart AI Waste Segregation & Grade Rewards", lifespan=lifespan)
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
@@ -287,7 +316,8 @@ def health():
     return {
         "status": "ok",
         "model": "TAR-Net v3",
-        "device": str(classifier.device),
+        "model_ready": _classifier is not None,
+        "device": str(_classifier.device) if _classifier is not None else "warming",
         "classes": CLASSES,
     }
 
@@ -352,6 +382,7 @@ async def predict(
     file: UploadFile = File(...),
     lat: float | None = Form(default=None),
     lng: float | None = Form(default=None),
+    tta: bool = Form(default=True),
     user: dict = Depends(get_current_user),
 ):
     image_bytes = await file.read()
@@ -359,7 +390,8 @@ async def predict(
         raise HTTPException(status_code=400, detail="Empty file uploaded.")
 
     try:
-        result = classifier.predict_from_bytes(image_bytes, use_tta=True)
+        clf = get_classifier()
+        result = clf.predict_from_bytes(image_bytes, use_tta=tta)
         img_md5, img_dhash, _ = compute_image_hashes(image_bytes)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
